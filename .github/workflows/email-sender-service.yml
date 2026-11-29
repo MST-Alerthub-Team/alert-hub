@@ -1,0 +1,34 @@
+name: email-sender-service
+
+on:
+  pull_request:
+    paths:
+      - "services/email-sender-service/**"
+      - "pom.xml"
+      - ".github/workflows/email-sender-service.yml"
+      - "mvnw"
+      - ".mvn/**"
+  push:
+    branches: [main]
+    paths:
+      - "services/email-sender-service/**"
+      - "pom.xml"
+      - ".github/workflows/email-sender-service.yml"
+      - "mvnw"
+      - ".mvn/**"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    # The email sender has no database, so CI needs no PostgreSQL container.
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+
+      - name: Build and test
+        run: ./mvnw -B -pl services/email-sender-service -am verify
