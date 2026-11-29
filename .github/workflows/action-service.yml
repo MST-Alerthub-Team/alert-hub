@@ -1,0 +1,61 @@
+
+# CI for action-service.
+name: action-service
+
+# Run when service files or shared build files change.
+on:
+  pull_request:
+    paths:
+      - "services/action-service/**"
+      - "pom.xml"
+      - ".github/workflows/action-service.yml"
+      - "mvnw"
+      - ".mvn/**"
+
+  push:
+    branches: [main]
+    paths:
+      - "services/action-service/**"
+      - "pom.xml"
+      - ".github/workflows/action-service.yml"
+      - "mvnw"
+      - ".mvn/**"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    # Temporary PostgreSQL database for CI tests.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: action_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    # Spring Boot datasource configuration.
+    env:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/action_db
+      SPRING_DATASOURCE_USERNAME: ci
+      SPRING_DATASOURCE_PASSWORD: ci
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+
+      # Build and test from the repository root.
+      - name: Build and test
+        run: ./mvnw -B -pl services/action-service -am verify
